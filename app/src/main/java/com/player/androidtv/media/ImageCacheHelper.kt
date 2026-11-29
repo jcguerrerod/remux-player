@@ -23,9 +23,9 @@ class ImageCacheHelper {
         private const val MAX_IMAGE_BYTES = 12 * 1024 * 1024 // 12 MB safety cap
     }
 
-    private val maxCacheKb = (Runtime.getRuntime().maxMemory() / 1024L / 8L)
+    private val maxCacheKb = (Runtime.getRuntime().maxMemory() / 1024L / 12L)
         .toInt()
-        .coerceIn(16 * 1024, 96 * 1024)
+        .coerceIn(12 * 1024, 28 * 1024)
 
     private val backdropCache = object : LruCache<String, Bitmap>((maxCacheKb * 0.65f).toInt()) {
         override fun sizeOf(key: String, bitmap: Bitmap): Int = (bitmap.byteCount / 1024).coerceAtLeast(1)
@@ -94,6 +94,11 @@ class ImageCacheHelper {
             cardCache.put(key, decoded)
         }
         return decoded
+    }
+
+    fun trimForPlayback() {
+        backdropCache.evictAll()
+        cardCache.evictAll()
     }
 
     fun clearAll() {

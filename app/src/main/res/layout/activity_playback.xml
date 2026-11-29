@@ -19,9 +19,11 @@
     <RelativeLayout
         android:id="@+id/hudOverlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <!-- APPLE TV SUBTLE TOP BAR -->
+        <!-- TOP BAR KEPT HIDDEN IN PLAYER P3 (Back via TV remote, badges live in centered header) -->
         <LinearLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
@@ -29,13 +31,8 @@
             android:layout_alignParentTop="true"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/bg_hud_top_gradient"
-            android:paddingStart="48dp"
-            android:paddingTop="28dp"
-            android:paddingEnd="48dp"
-            android:paddingBottom="36dp">
+            android:visibility="gone">
 
-            <!-- 40dp Circular Back Button (Zero scale zoom) -->
             <ImageButton
                 android:id="@+id/btnBack"
                 android:layout_width="40dp"
@@ -43,8 +40,7 @@
                 android:background="@drawable/bg_apple_tv_circle_button"
                 android:src="@drawable/ic_arrow_back"
                 android:tint="@color/apple_btn_tint_selector"
-                android:focusable="true"
-                android:nextFocusDown="@id/timelineSeekBar"
+                android:focusable="false"
                 android:contentDescription="Back" />
 
             <TextView
@@ -52,259 +48,228 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="16dp"
-                android:text=""
-                android:textColor="@color/tvos_text_secondary"
-                android:textSize="12sp"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.06" />
-
-            <!-- Apple TV Unified Pure White Cinema Logos (Box-Free) -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <ImageView
-                    android:id="@+id/ivPlayerResolution"
-                    android:layout_width="wrap_content"
-                    android:layout_height="14dp"
-                    android:adjustViewBounds="true"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_logo_4k"
-                    android:visibility="gone"
-                    android:contentDescription="Resolution" />
-
-                <TextView
-                    android:id="@+id/badgeResolution"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:background="@drawable/bg_badge_apple_resolution"
-                    android:paddingStart="6.5dp"
-                    android:paddingEnd="6.5dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="4K"
-                    android:textColor="#18181E"
-                    android:textSize="10.5sp"
-                    android:fontFamily="sans-serif-black"
-                    android:letterSpacing="0.03"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/ivPlayerHdr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="17.5dp"
-                    android:layout_marginStart="11dp"
-                    android:alpha="0.90"
-                    android:adjustViewBounds="true"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_logo_dolby_vision"
-                    android:visibility="gone"
-                    android:contentDescription="Dynamic Range" />
-
-                <TextView
-                    android:id="@+id/badgeHdr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_badge_cinema_outline"
-                    android:paddingStart="6.5dp"
-                    android:paddingEnd="6.5dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="HLG"
-                    android:textColor="#D8FFFFFF"
-                    android:textSize="10.5sp"
-                    android:fontFamily="sans-serif-bold"
-                    android:letterSpacing="0.04"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/ivPlayerAudioCarrier"
-                    android:layout_width="wrap_content"
-                    android:layout_height="15.5dp"
-                    android:layout_marginStart="11dp"
-                    android:alpha="0.90"
-                    android:adjustViewBounds="true"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_logo_dolby_truehd"
-                    android:visibility="gone"
-                    android:contentDescription="Audio Codec Carrier" />
-
-                <ImageView
-                    android:id="@+id/ivPlayerAudio"
-                    android:layout_width="wrap_content"
-                    android:layout_height="17.5dp"
-                    android:layout_marginStart="11dp"
-                    android:alpha="0.90"
-                    android:adjustViewBounds="true"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_logo_dolby_atmos"
-                    android:visibility="gone"
-                    android:contentDescription="Audio Format" />
-
-                <TextView
-                    android:id="@+id/badgeAudio"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_badge_cinema_outline"
-                    android:paddingStart="6.5dp"
-                    android:paddingEnd="6.5dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="FLAC"
-                    android:textColor="#D8FFFFFF"
-                    android:textSize="10.5sp"
-                    android:fontFamily="sans-serif-bold"
-                    android:letterSpacing="0.04"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/badgeChannels"
-                    android:layout_width="wrap_content"
-                    android:layout_height="18dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_badge_cinema_outline"
-                    android:paddingStart="6.5dp"
-                    android:paddingEnd="6.5dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="7.1"
-                    android:textColor="#D8FFFFFF"
-                    android:textSize="10.5sp"
-                    android:fontFamily="sans-serif-bold"
-                    android:letterSpacing="0.04"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/badgeAfr"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:text="24.000 Hz"
-                    android:textColor="#B8FFFFFF"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.04"
-                    android:shadowColor="#B0000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="6"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:text="" />
         </LinearLayout>
 
-        <!-- APPLE TV BOTTOM BAR WITH ULTRA-SLIM TIMELINE AND ACTIONS -->
+        <!-- PLAYER P3: CENTERED EDITORIAL BOTTOM HUD (EXACT TWIN OF DISEÑO 11) -->
         <LinearLayout
             android:id="@+id/bottomControls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
             android:orientation="vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:background="@drawable/bg_hud_bottom_gradient"
             android:paddingStart="48dp"
             android:paddingEnd="48dp"
-            android:paddingBottom="32dp"
-            android:paddingTop="36dp">
+            android:paddingBottom="28dp"
+            android:paddingTop="44dp">
 
-            <!-- ROW 1: YEAR AND TITLE ON LEFT, SUBTITLES AND AUDIO ON RIGHT (EXACT APPLE TV STYLE) -->
+            <!-- ROW 1: CENTERED CLEARLOGO / TITLE + 1-LINE METADATA & OFFICIAL FORMAT LOGOS -->
             <LinearLayout
                 android:id="@+id/llPlayerHeaderRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="bottom">
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:layout_marginBottom="10dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
+                <ImageView
+                    android:id="@+id/ivPlayerLogo"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:maxHeight="92dp"
+                    android:maxWidth="460dp"
+                    android:adjustViewBounds="true"
+                    android:scaleType="fitCenter"
+                    android:visibility="gone"
+                    android:layout_marginBottom="4dp"
+                    android:contentDescription="Title Logo" />
+
+                <TextView
+                    android:id="@+id/tvPlayerTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="RAIDERS OF THE LOST ARK"
+                    android:textColor="#FFFFFF"
+                    android:textSize="32sp"
+                    android:fontFamily="sans-serif-black"
+                    android:letterSpacing="0.03"
+                    android:shadowColor="#CC000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="12" />
+
+                <!-- Centered 1-line Year · Chapter + Official Badges -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
                     <TextView
                         android:id="@+id/tvPlayerYear"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="1981"
-                        android:textColor="#8E8E93"
+                        android:textColor="#D0FFFFFF"
                         android:textSize="12sp"
                         android:fontFeatureSettings="tnum"
-                        android:fontFamily="sans-serif" />
-
-                    <ImageView
-                        android:id="@+id/ivPlayerLogo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxHeight="52dp"
-                        android:maxWidth="300dp"
-                        android:adjustViewBounds="true"
-                        android:scaleType="fitStart"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginBottom="2dp"
-                        android:visibility="gone"
-                        android:contentDescription="Title Logo" />
-
-                    <TextView
-                        android:id="@+id/tvPlayerTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Raiders of the Lost Ark"
-                        android:textColor="#FFFFFF"
-                        android:textSize="20sp"
                         android:fontFamily="sans-serif-medium"
-                        android:layout_marginTop="1dp" />
+                        android:shadowColor="#B0000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="6" />
 
-                    <!-- Current active chapter name on screen -->
                     <TextView
                         android:id="@+id/tvPlayerChapter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="#A0A0A5"
+                        android:layout_marginStart="8dp"
+                        android:textColor="#B8FFFFFF"
                         android:textSize="12sp"
-                        android:fontFamily="sans-serif"
-                        android:layout_marginTop="1dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:shadowColor="#B0000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="6"
                         android:visibility="gone" />
-                </LinearLayout>
 
-                <!-- Diseño 11: Clean 10dp Squircle Subtitles and Audio Buttons (Play/Pause button removed) -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="2dp">
+                    <ImageView
+                        android:id="@+id/ivPlayerResolution"
+                        android:layout_width="wrap_content"
+                        android:layout_height="13dp"
+                        android:layout_marginStart="11dp"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_logo_4k"
+                        android:visibility="gone"
+                        android:contentDescription="Resolution" />
 
-                    <ImageButton
-                        android:id="@+id/btnSubtitles"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_apple_tv_circle_button"
-                        android:src="@drawable/ic_subtitles"
-                        android:tint="@color/apple_btn_tint_selector"
-                        android:focusable="true"
-                        android:nextFocusDown="@id/timelineSeekBar"
-                        android:nextFocusRight="@id/btnAudioTrack"
-                        android:nextFocusUp="@id/btnBack"
-                        android:contentDescription="Subtitles" />
-
-                    <ImageButton
-                        android:id="@+id/btnAudioTrack"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                    <TextView
+                        android:id="@+id/badgeResolution"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
                         android:layout_marginStart="10dp"
-                        android:background="@drawable/bg_apple_tv_circle_button"
-                        android:src="@drawable/ic_audiotrack"
-                        android:tint="@color/apple_btn_tint_selector"
-                        android:focusable="true"
-                        android:nextFocusDown="@id/timelineSeekBar"
-                        android:nextFocusLeft="@id/btnSubtitles"
-                        android:nextFocusUp="@id/btnBack"
-                        android:contentDescription="Audio" />
+                        android:background="@drawable/bg_badge_apple_resolution"
+                        android:paddingStart="5.5dp"
+                        android:paddingEnd="5.5dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="4K"
+                        android:textColor="#18181E"
+                        android:textSize="9.5sp"
+                        android:fontFamily="sans-serif-black"
+                        android:letterSpacing="0.03"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/ivPlayerHdr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="15.5dp"
+                        android:layout_marginStart="9dp"
+                        android:alpha="0.90"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_logo_dolby_vision"
+                        android:visibility="gone"
+                        android:contentDescription="Dynamic Range" />
+
+                    <TextView
+                        android:id="@+id/badgeHdr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_badge_cinema_outline"
+                        android:paddingStart="5.5dp"
+                        android:paddingEnd="5.5dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="HLG"
+                        android:textColor="#D8FFFFFF"
+                        android:textSize="9.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:letterSpacing="0.04"
+                        android:visibility="gone" />
+
+                    <ImageView
+                        android:id="@+id/ivPlayerAudioCarrier"
+                        android:layout_width="wrap_content"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="9dp"
+                        android:alpha="0.90"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_logo_dolby_truehd"
+                        android:visibility="gone"
+                        android:contentDescription="Audio Codec Carrier" />
+
+                    <ImageView
+                        android:id="@+id/ivPlayerAudio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="15.5dp"
+                        android:layout_marginStart="9dp"
+                        android:alpha="0.90"
+                        android:adjustViewBounds="true"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_logo_dolby_atmos"
+                        android:visibility="gone"
+                        android:contentDescription="Audio Format" />
+
+                    <TextView
+                        android:id="@+id/badgeAudio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_badge_cinema_outline"
+                        android:paddingStart="5.5dp"
+                        android:paddingEnd="5.5dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="FLAC"
+                        android:textColor="#D8FFFFFF"
+                        android:textSize="9.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:letterSpacing="0.04"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/badgeChannels"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_badge_cinema_outline"
+                        android:paddingStart="5.5dp"
+                        android:paddingEnd="5.5dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="7.1"
+                        android:textColor="#D8FFFFFF"
+                        android:textSize="9.5sp"
+                        android:fontFamily="sans-serif-bold"
+                        android:letterSpacing="0.04"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/badgeAfr"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="24.000 Hz"
+                        android:textColor="#B0FFFFFF"
+                        android:textSize="10.5sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.04"
+                        android:shadowColor="#B0000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="6"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -313,7 +278,7 @@
                 android:id="@+id/flTimelineContainer"
                 android:layout_width="match_parent"
                 android:layout_height="22dp"
-                android:layout_marginTop="8dp">
+                android:layout_marginTop="4dp">
 
                 <SeekBar
                     android:id="@+id/timelineSeekBar"
@@ -330,8 +295,7 @@
                     android:thumb="@drawable/seekbar_thumb_apple"
                     android:splitTrack="false"
                     android:focusable="true"
-                    android:nextFocusDown="@id/btnChapters"
-                    android:nextFocusUp="@id/btnSubtitles">
+                    android:nextFocusDown="@id/btnChapters">
                     <requestFocus />
                 </SeekBar>
 
@@ -351,7 +315,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp">
 
-                <!-- Remaining time anchored at far right under progress bar (-xx:xx:xx) -->
                 <TextView
                     android:id="@+id/tvRemainingTime"
                     android:layout_width="wrap_content"
@@ -363,7 +326,6 @@
                     android:fontFeatureSettings="tnum"
                     android:fontFamily="sans-serif" />
 
-                <!-- Dynamic current time and speed badge container aligned with timeline needle -->
                 <LinearLayout
                     android:id="@+id/llScrubTimeBadgeContainer"
                     android:layout_width="wrap_content"
@@ -371,7 +333,6 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <!-- Box-free Rewind speed / quick-skip text (Diseño 11: zero pill box) -->
                     <TextView
                         android:id="@+id/tvScrubSpeedLeft"
                         android:layout_width="wrap_content"
@@ -387,7 +348,6 @@
                         android:shadowRadius="4"
                         android:visibility="gone" />
 
-                    <!-- Current time / scrub position -->
                     <TextView
                         android:id="@+id/tvScrubTime"
                         android:layout_width="wrap_content"
@@ -398,7 +358,6 @@
                         android:fontFeatureSettings="tnum"
                         android:fontFamily="sans-serif-bold" />
 
-                    <!-- Box-free Fast forward speed / quick-skip text (Diseño 11: zero pill box) -->
                     <TextView
                         android:id="@+id/tvScrubSpeedRight"
                         android:layout_width="wrap_content"
@@ -416,47 +375,82 @@
                 </LinearLayout>
             </RelativeLayout>
 
-            <!-- Action Pills on the Left -->
+            <!-- ROW 3: CENTERED SYMMETRICAL tvOS 18 SEGMENTED DOCK (IDENTICAL TO HOME TOP NAV) -->
             <LinearLayout
                 android:id="@+id/llActionsRow"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_tvos_nav_dock"
+                android:padding="4dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
                 <Button
                     android:id="@+id/btnChapters"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_apple_tv_pill_secondary"
+                    android:layout_width="106dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_tvos_nav_text_tab"
                     android:text="Chapters"
                     android:textColor="@color/apple_btn_text_selector"
                     android:textSize="12sp"
                     android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
+                    android:gravity="center"
                     android:focusable="true"
                     android:nextFocusUp="@id/timelineSeekBar"
-                    android:nextFocusRight="@id/btnDvMode" />
+                    android:nextFocusRight="@id/btnSubtitles" />
 
                 <Button
-                    android:id="@+id/btnDvMode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_apple_tv_pill_secondary"
-                    android:text="Dolby Vision P8.1"
+                    android:id="@+id/btnSubtitles"
+                    android:layout_width="106dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_tvos_nav_text_tab"
+                    android:text="Subtitles"
                     android:textColor="@color/apple_btn_text_selector"
                     android:textSize="12sp"
                     android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:gravity="center"
                     android:focusable="true"
                     android:nextFocusUp="@id/timelineSeekBar"
-                    android:nextFocusLeft="@id/btnChapters" />
+                    android:nextFocusLeft="@id/btnChapters"
+                    android:nextFocusRight="@id/btnAudioTrack" />
+
+                <Button
+                    android:id="@+id/btnAudioTrack"
+                    android:layout_width="106dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_tvos_nav_text_tab"
+                    android:text="Audio"
+                    android:textColor="@color/apple_btn_text_selector"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:gravity="center"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/timelineSeekBar"
+                    android:nextFocusLeft="@id/btnSubtitles"
+                    android:nextFocusRight="@id/btnDvMode" />
+
+                <Button
+                    android:id="@+id/btnDvMode"
+                    android:layout_width="106dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_tvos_nav_text_tab"
+                    android:text="DV P8.1"
+                    android:textColor="@color/apple_btn_text_selector"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:gravity="center"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/timelineSeekBar"
+                    android:nextFocusLeft="@id/btnAudioTrack" />
             </LinearLayout>
 
         </LinearLayout>

@@ -428,16 +428,28 @@ object RemuxExoPlayerFactory {
         val mediaSourceFactory = DefaultMediaSourceFactory(context)
             .setDataSourceFactory(httpDataSourceFactory)
 
-        // Calibrated 96 MB RAM buffer with 0s back buffer for zero-copy 4K UHD Blu-ray Remux
+        // Adaptive RAM-aware buffer for 4K UHD Blu-ray Remux (protects 1.5-2 GB Android TVs from mali_gop/ION OOM)
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val memInfo = android.app.ActivityManager.MemoryInfo()
+        activityManager?.getMemoryInfo(memInfo)
+        val totalRamMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
+        val targetBufferBytes = when {
+            totalRamMb in 1..2600 -> 32 * 1024 * 1024  // 1.5-2.5 GB TVs (e.g. MediaTek Mali): 32 MB
+            totalRamMb in 2601..4600 -> 64 * 1024 * 1024 // 3-4 GB TVs / Shield TV: 64 MB
+            else -> 96 * 1024 * 1024 // >4.5 GB devices: 96 MB
+        }
+        val minBufMs = if (totalRamMb in 1..2600) 10000 else 20000
+        val maxBufMs = if (totalRamMb in 1..2600) 20000 else 50000
+
         val allocator = DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE)
         val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
             .setAllocator(allocator)
-            .setTargetBufferBytes(96 * 1024 * 1024) // 96 MB dedicated buffer
+            .setTargetBufferBytes(targetBufferBytes)
             .setBufferDurationsMs(
-                20000, // minBufferMs: buffer 20s ahead
-                50000, // maxBufferMs: buffer up to 50s ahead
-                2000,  // bufferForPlaybackMs: quick 2.0s start
-                4000   // bufferForPlaybackAfterRebufferMs: 4.0s after rebuffer
+                minBufMs,
+                maxBufMs,
+                1500,  // bufferForPlaybackMs: quick 1.5s start
+                3000   // bufferForPlaybackAfterRebufferMs: 3.0s after rebuffer
             )
             .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(0, false) // 0s back buffer: instantly free already-played 4K frames to prevent OOM

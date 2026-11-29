@@ -41,8 +41,8 @@ object ClientSideFrameExtractor {
     private var isInitializing = false
     private var cacheDir: File? = null
 
-    // Tier 1: LRU Memory Cache (120 keyframe thumbnails ~20 MB RAM)
-    private val frameCache = object : LruCache<String, Bitmap>(120) {
+    // Tier 1: LRU Memory Cache (24 keyframe thumbnails ~5 MB RAM for 2 GB TVs)
+    private val frameCache = object : LruCache<String, Bitmap>(24) {
         override fun sizeOf(key: String, value: Bitmap): Int = 1
     }
 

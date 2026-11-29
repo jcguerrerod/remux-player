@@ -1,6 +1,12 @@
-# 4K UHD Remux Player for Android TV
+<p align="center">
+  <img src="docs/brand/remux_icon.png" alt="Remux Player Icon" width="112" />
+</p>
 
-A native, high-performance **Android TV** media player inspired by **Apple TV+ (tvOS 18)**, engineered for zero-transcoding **Direct Play** of 4K Blu-ray Remuxes (`MKV` / `HEVC` / `Dolby Vision` / `TrueHD Atmos` / `DTS-HD MA`) from a self-hosted **Jellyfin** server.
+<h1 align="center">4K UHD Remux Player for Android TV</h1>
+
+<p align="center">
+  A native, high-performance <strong>Android TV</strong> media player inspired by <strong>Apple TV+ (tvOS 18)</strong>, engineered for zero-transcoding <strong>Direct Play</strong> of 4K Blu-ray Remuxes (<code>MKV</code> / <code>HEVC</code> / <code>Dolby Vision</code> / <code>TrueHD Atmos</code> / <code>DTS-HD MA</code>) from a self-hosted <strong>Jellyfin</strong> server.
+</p>
 
 ![Home — Movies](docs/screenshots/01_home_movies.png)
 

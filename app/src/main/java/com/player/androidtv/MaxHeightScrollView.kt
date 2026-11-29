@@ -14,7 +14,7 @@ class MaxHeightScrollView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : ScrollView(context, attrs, defStyleAttr) {
 
-    private val maxHeightPx: Int = (260 * resources.displayMetrics.density).toInt()
+    private val maxHeightPx: Int = (205 * resources.displayMetrics.density).toInt()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val customHeightSpec = MeasureSpec.makeMeasureSpec(maxHeightPx, MeasureSpec.AT_MOST)

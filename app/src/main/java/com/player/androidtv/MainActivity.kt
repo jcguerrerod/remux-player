@@ -860,6 +860,24 @@ class MainActivity : Activity() {
         updateCurrentHero(animate = false)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Release GPU backdrop textures & image caches while PlaybackActivity plays 4K HDR/DV
+        // so MediaTek/Mali TVs never exhaust mali_gop ION memory during playback.
+        if (::binding.isInitialized) {
+            binding.ivHeroBackdrop.setImageDrawable(null)
+        }
+        imageCache.trimForPlayback()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_UI_HIDDEN || level >= TRIM_MEMORY_RUNNING_LOW) {
+            imageCache.trimForPlayback()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         pendingBackdropRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -1481,7 +1499,13 @@ class MainActivity : Activity() {
         }
     }
 
+    private var lastPlaybackLaunchElapsedMs: Long = 0L
+
     private fun launchPlayback(movie: JellyfinMovie) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastPlaybackLaunchElapsedMs < 650L) return
+        lastPlaybackLaunchElapsedMs = now
+
         if (!NetworkUrlSecurity.validateMediaPlaybackUri(movie.streamUrl)) {
             Toast.makeText(this, "Blocked invalid or unsafe media stream URL", Toast.LENGTH_SHORT).show()
             return
@@ -1499,6 +1523,7 @@ class MainActivity : Activity() {
             }?.logoUrl
 
         val intent = Intent(this, PlaybackActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             data = Uri.parse(movie.streamUrl)
             if (seekPos != androidx.media3.common.C.TIME_UNSET) {
                 putExtra("seek", seekPos)
@@ -1540,6 +1565,39 @@ class MainActivity : Activity() {
             R.anim.cinematic_fade_in,
             R.anim.cinematic_zoom_out
         )
-        startActivity(intent, options.toBundle())
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, 4101, options.toBundle())
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4101 && resultCode == RESULT_OK && data != null) {
+            val title = data.getStringExtra("RESULT_TITLE").orEmpty()
+            val itemId = data.getStringExtra("RESULT_ITEM_ID")
+            val pos = data.getLongExtra("RESULT_POS_MS", 0L)
+            val dur = data.getLongExtra("RESULT_DUR_MS", 0L)
+            if (dur > 0L && title.isNotEmpty()) {
+                val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                val normTitle = title.lowercase().trim()
+                val editor = prefs.edit()
+                if (pos > dur - 30000L) {
+                    editor.remove("progress_$title")
+                        .remove("duration_$title")
+                        .remove("progress_$normTitle")
+                        .remove("duration_$normTitle")
+                    itemId?.let { editor.putBoolean("played_$it", true) }
+                } else if (pos > 5000L) {
+                    editor.putLong("progress_$title", pos)
+                        .putLong("duration_$title", dur)
+                        .putLong("progress_$normTitle", pos)
+                        .putLong("duration_$normTitle", dur)
+                        .remove("reset_$normTitle")
+                    itemId?.let { editor.remove("reset_$it") }
+                }
+                editor.apply()
+                refreshShelfProgress()
+            }
+        }
     }
 }

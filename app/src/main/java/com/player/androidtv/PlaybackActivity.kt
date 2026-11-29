@@ -186,6 +186,8 @@ class PlaybackActivity : Activity() {
     private var isSeeking = false
     private var scrubTargetMs = 0L
     private var scrubSpeed = 0 // 1..5 or -1..-5
+    private var lastHudInteractionElapsedMs: Long = 0L
+    private var isHudHiding = false
 
     private val updateProgressRunnable = object : Runnable {
         override fun run() {
@@ -224,18 +226,51 @@ class PlaybackActivity : Activity() {
                         tvCurrentTime.text = formatTimeMs(current)
                         tvRemainingTime.text = "--:--:--"
                     }
+
+                    // Safety watchdog: ensure the player HUD never gets stuck on screen while playing
+                    if (hudOverlay.visibility == View.VISIBLE &&
+                        !isHudHiding &&
+                        p.isPlaying &&
+                        modalOverlay.visibility != View.VISIBLE &&
+                        !modalController.isModalOpen &&
+                        !isScrubbing
+                    ) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (lastHudInteractionElapsedMs == 0L) {
+                            lastHudInteractionElapsedMs = now
+                        } else if (now - lastHudInteractionElapsedMs >= AppSettings.getHudAutoHideMs(this@PlaybackActivity)) {
+                            hideHudAnimated(300L)
+                        }
+                    }
                 }
             }
             handler.postDelayed(this, 500)
         }
     }
 
-    private val hideHudRunnable = Runnable {
-        if (player?.isPlaying == true && modalOverlay.visibility != View.VISIBLE && !isScrubbing) {
-            hudOverlay.animate().alpha(0f).setDuration(300).withEndAction {
+    private fun hideHudAnimated(durationMs: Long = 300L) {
+        if (hudOverlay.visibility != View.VISIBLE || isHudHiding) return
+        handler.removeCallbacks(hideHudRunnable)
+        isHudHiding = true
+        hudOverlay.animate().cancel()
+        hudOverlay.animate()
+            .alpha(0f)
+            .setDuration(durationMs)
+            .withEndAction {
+                isHudHiding = false
                 hudOverlay.visibility = View.GONE
                 timelineSeekBar.requestFocus()
-            }.start()
+            }
+            .start()
+    }
+
+    private val hideHudRunnable = Runnable {
+        if (player?.isPlaying == true &&
+            modalOverlay.visibility != View.VISIBLE &&
+            !modalController.isModalOpen &&
+            !isScrubbing
+        ) {
+            hideHudAnimated(300L)
         }
     }
 
@@ -420,10 +455,9 @@ class PlaybackActivity : Activity() {
             tvScrubChapterTitle.animate().cancel()
             llScrubTimeBadgeContainer.animate().cancel()
             llScrubPreviewContainer.visibility = View.GONE
-            topBar.visibility = View.VISIBLE
+            topBar.visibility = View.GONE
             llPlayerHeaderRow.visibility = View.VISIBLE
             llActionsRow.visibility = View.VISIBLE
-            topBar.alpha = 1f
             llPlayerHeaderRow.alpha = 1f
             llActionsRow.alpha = 1f
             timelineSeekBar.thumb = androidx.core.content.ContextCompat.getDrawable(this, R.drawable.seekbar_thumb_apple)
@@ -502,12 +536,14 @@ class PlaybackActivity : Activity() {
         tvScrubSpeedLeft.visibility = View.GONE
         tvScrubSpeedRight.visibility = View.GONE
         tvScrubChapterTitle.visibility = View.GONE
+        llScrubPreviewContainer.animate().cancel()
         llScrubPreviewContainer.animate().alpha(0f).setDuration(160).withEndAction {
             isScrubbing = false
             scrubSpeed = 0
             setHudScrubbingMode(false)
+            lastHudInteractionElapsedMs = android.os.SystemClock.elapsedRealtime()
+            scheduleHudHide()
         }.start()
-        scheduleHudHide()
     }
 
     private fun cancelScrubbing() {
@@ -519,10 +555,13 @@ class PlaybackActivity : Activity() {
         tvScrubSpeedLeft.visibility = View.GONE
         tvScrubSpeedRight.visibility = View.GONE
         tvScrubChapterTitle.visibility = View.GONE
+        llScrubPreviewContainer.animate().cancel()
         llScrubPreviewContainer.animate().alpha(0f).setDuration(160).withEndAction {
             isScrubbing = false
             scrubSpeed = 0
             setHudScrubbingMode(false)
+            lastHudInteractionElapsedMs = android.os.SystemClock.elapsedRealtime()
+            scheduleHudHide()
         }.start()
         player?.let { p ->
             p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
@@ -536,7 +575,6 @@ class PlaybackActivity : Activity() {
                 p.play()
             }
         }
-        scheduleHudHide()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -869,37 +907,37 @@ class PlaybackActivity : Activity() {
             isExplicitSdr -> {
                 currentDynamicRange = VideoDynamicRange.SDR
                 btnDvMode.visibility = View.GONE
-                btnChapters.nextFocusRightId = View.NO_ID
+                btnAudioTrack.nextFocusRightId = View.NO_ID
                 null
             }
             isExplicitHlg -> {
                 currentDynamicRange = VideoDynamicRange.HLG
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = "HLG"
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 "HLG"
             }
             isExplicitHdr10 -> {
                 currentDynamicRange = VideoDynamicRange.HDR10
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = "HDR10"
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 if (movieVideoCodec.contains("HDR10+", ignoreCase = true)) "HDR10+" else "HDR10"
             }
             isExplicitDv -> {
                 currentDynamicRange = VideoDynamicRange.DOLBY_VISION
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = when (currentDvMode) {
-                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "Dolby Vision P8.1"
-                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "Dolby Vision P7"
+                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "DV P8.1"
+                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "DV P7"
                     DolbyVisionProcessingMode.FORCE_HDR10 -> "HDR10"
                 }
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 if (currentDvMode == DolbyVisionProcessingMode.FORCE_HDR10) "HDR10" else "DOLBY VISION"
             }
             else -> {
                 btnDvMode.visibility = View.GONE
-                btnChapters.nextFocusRightId = View.NO_ID
+                btnAudioTrack.nextFocusRightId = View.NO_ID
                 null
             }
         }
@@ -975,7 +1013,7 @@ class PlaybackActivity : Activity() {
 
     private fun setupListeners() {
         btnBack.setOnClickListener {
-            finish()
+            exitPlayback()
         }
 
         btnChapters.setOnClickListener {
@@ -1184,6 +1222,9 @@ class PlaybackActivity : Activity() {
                                 exo.play()
                             }
                         }
+                        if (exo.isPlaying && !isScrubbing && !modalController.isModalOpen) {
+                            scheduleHudHide()
+                        }
                     }
                     Player.STATE_ENDED -> {
                         loadingSpinner.visibility = View.GONE
@@ -1291,6 +1332,9 @@ class PlaybackActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_UP) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                return true
+            }
             if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                 handler.removeCallbacks(scrubTransitionRunnable)
                 pendingScrubDirection = 0
@@ -1323,8 +1367,9 @@ class PlaybackActivity : Activity() {
                     }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> {
                         when (modalController.activeModalType) {
+                            PlaybackModalController.ModalType.CHAPTERS -> { openSubtitlesModal(); return true }
                             PlaybackModalController.ModalType.SUBTITLES -> { openAudioModal(); return true }
-                            PlaybackModalController.ModalType.CHAPTERS -> {
+                            PlaybackModalController.ModalType.AUDIO -> {
                                 if (btnDvMode.visibility == View.VISIBLE) {
                                     openDvModeModal()
                                     return true
@@ -1335,8 +1380,9 @@ class PlaybackActivity : Activity() {
                     }
                     KeyEvent.KEYCODE_DPAD_LEFT -> {
                         when (modalController.activeModalType) {
+                            PlaybackModalController.ModalType.DV_MODE -> { openAudioModal(); return true }
                             PlaybackModalController.ModalType.AUDIO -> { openSubtitlesModal(); return true }
-                            PlaybackModalController.ModalType.DV_MODE -> { openChaptersModal(); return true }
+                            PlaybackModalController.ModalType.SUBTITLES -> { openChaptersModal(); return true }
                             else -> {}
                         }
                     }
@@ -1349,13 +1395,7 @@ class PlaybackActivity : Activity() {
                     cancelScrubbing()
                     return true
                 }
-                if (hudOverlay.visibility == View.VISIBLE && hudOverlay.alpha > 0.5f) {
-                    hudOverlay.animate().alpha(0f).setDuration(200).withEndAction {
-                        hudOverlay.visibility = View.GONE
-                    }.start()
-                    return true
-                }
-                finish()
+                exitPlayback()
                 return true
             }
 
@@ -1400,33 +1440,18 @@ class PlaybackActivity : Activity() {
                         jumpToPreviousChapter()
                         return true
                     }
-                    if (currentFocusView == btnBack) {
+                    if (currentFocusView == btnChapters || currentFocusView == btnSubtitles ||
+                        currentFocusView == btnAudioTrack || currentFocusView == btnDvMode) {
+                        timelineSeekBar.requestFocus()
                         return true
                     }
                     if (currentFocusView == timelineSeekBar) {
-                        btnSubtitles.requestFocus()
-                        return true
-                    }
-                    if (currentFocusView == btnSubtitles || currentFocusView == btnAudioTrack) {
-                        btnBack.requestFocus()
-                        return true
-                    }
-                    if (currentFocusView == btnChapters || currentFocusView == btnDvMode) {
-                        timelineSeekBar.requestFocus()
                         return true
                     }
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (isScrubbing) {
                         jumpToNextChapter()
-                        return true
-                    }
-                    if (currentFocusView == btnBack) {
-                        btnSubtitles.requestFocus()
-                        return true
-                    }
-                    if (currentFocusView == btnSubtitles || currentFocusView == btnAudioTrack) {
-                        timelineSeekBar.requestFocus()
                         return true
                     }
                     if (currentFocusView == timelineSeekBar) {
@@ -1449,11 +1474,10 @@ class PlaybackActivity : Activity() {
                     }
                     if (hudOverlay.visibility == View.VISIBLE && currentFocusView != null && currentFocusView != timelineSeekBar) {
                         when (currentFocusView) {
+                            btnDvMode -> { btnAudioTrack.requestFocus(); return true }
                             btnAudioTrack -> { btnSubtitles.requestFocus(); return true }
-                            btnSubtitles -> { return true }
-                            btnDvMode -> { btnChapters.requestFocus(); return true }
+                            btnSubtitles -> { btnChapters.requestFocus(); return true }
                             btnChapters -> { return true }
-                            btnBack -> { return true }
                         }
                     }
                     timelineSeekBar.requestFocus()
@@ -1467,14 +1491,13 @@ class PlaybackActivity : Activity() {
                     }
                     if (hudOverlay.visibility == View.VISIBLE && currentFocusView != null && currentFocusView != timelineSeekBar) {
                         when (currentFocusView) {
-                            btnChapters -> {
+                            btnChapters -> { btnSubtitles.requestFocus(); return true }
+                            btnSubtitles -> { btnAudioTrack.requestFocus(); return true }
+                            btnAudioTrack -> {
                                 if (btnDvMode.visibility == View.VISIBLE) btnDvMode.requestFocus()
                                 return true
                             }
                             btnDvMode -> { return true }
-                            btnSubtitles -> { btnAudioTrack.requestFocus(); return true }
-                            btnAudioTrack -> { return true }
-                            btnBack -> { return true }
                         }
                     }
                     timelineSeekBar.requestFocus()
@@ -1729,6 +1752,9 @@ class PlaybackActivity : Activity() {
     private var lastLiveFrameBitmap: Bitmap? = null
 
     private fun captureLiveSurfaceFrame(capturedTargetMs: Long = scrubTargetMs) {
+        // Skip PixelCopy on 4K or HDR/Dolby Vision surfaces: on MediaTek/Mali TVs it allocates extra
+        // mali_gop ION buffers that can exhaust GPU memory; Trickplay handles 4K scrubbing thumbnails.
+        if ((player?.videoSize?.width ?: 0) >= 3000 || currentDynamicRange != VideoDynamicRange.SDR) return
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             val surfaceView = playerView.videoSurfaceView as? SurfaceView
             if (surfaceView != null && surfaceView.holder.surface.isValid) {
@@ -1934,28 +1960,28 @@ class PlaybackActivity : Activity() {
             VideoDynamicRange.DOLBY_VISION -> {
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = when (currentDvMode) {
-                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "Dolby Vision P8.1"
-                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "Dolby Vision P7"
+                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "DV P8.1"
+                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "DV P7"
                     DolbyVisionProcessingMode.FORCE_HDR10 -> "HDR10"
                 }
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 if (currentDvMode == DolbyVisionProcessingMode.FORCE_HDR10) "HDR10" else "DOLBY VISION"
             }
             VideoDynamicRange.HDR10 -> {
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = "HDR10"
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 if (movieVideoCodec.contains("HDR10+", ignoreCase = true)) "HDR10+" else "HDR10"
             }
             VideoDynamicRange.HLG -> {
                 btnDvMode.visibility = View.VISIBLE
                 btnDvMode.text = "HLG"
-                btnChapters.nextFocusRightId = R.id.btnDvMode
+                btnAudioTrack.nextFocusRightId = R.id.btnDvMode
                 "HLG"
             }
             VideoDynamicRange.SDR -> {
                 btnDvMode.visibility = View.GONE
-                btnChapters.nextFocusRightId = View.NO_ID
+                btnAudioTrack.nextFocusRightId = View.NO_ID
                 null
             }
         }
@@ -2279,8 +2305,8 @@ class PlaybackActivity : Activity() {
                     .apply()
 
                 btnDvMode.text = when (mode) {
-                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "Dolby Vision P8.1"
-                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "Dolby Vision P7"
+                    DolbyVisionProcessingMode.P8_TRANSMUTE -> "DV P8.1"
+                    DolbyVisionProcessingMode.P7_MEL_DIRECT -> "DV P7"
                     DolbyVisionProcessingMode.FORCE_HDR10 -> "HDR10"
                 }
                 applyPlayerLogoBadges(
@@ -2305,8 +2331,38 @@ class PlaybackActivity : Activity() {
         modalController.autoSelectPgsSubtitles(exo, tracks)
     }
 
+    private fun exitPlayback() {
+        if (isFinishing || isDestroyed) return
+        handler.removeCallbacks(hideHudRunnable)
+        handler.removeCallbacks(updateProgressRunnable)
+        handler.removeCallbacks(scrubTickerRunnable)
+        handler.removeCallbacks(scrubTransitionRunnable)
+        val finalPos = player?.currentPosition ?: 0L
+        val finalDur = player?.duration ?: 0L
+        savePlaybackProgress()
+        setResult(
+            RESULT_OK,
+            android.content.Intent().apply {
+                putExtra("RESULT_TITLE", movieTitle)
+                putExtra("RESULT_ITEM_ID", jellyfinItemId)
+                putExtra("RESULT_POS_MS", finalPos)
+                putExtra("RESULT_DUR_MS", finalDur)
+            }
+        )
+        // Stop decoder & detach video surface immediately so ION/mali_gop memory is freed
+        // BEFORE MainActivity resumes and allocates its 1080p UI frame (eliminates black screen on Back).
+        player?.stop()
+        player?.clearVideoSurface()
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+    }
+
     private fun showHud() {
         handler.removeCallbacks(hideHudRunnable)
+        hudOverlay.animate().cancel()
+        isHudHiding = false
+        lastHudInteractionElapsedMs = android.os.SystemClock.elapsedRealtime()
         if (isScrubbing) {
             setHudScrubbingMode(true)
             return
@@ -2323,13 +2379,20 @@ class PlaybackActivity : Activity() {
                     updateTimelineTimeFocusStyles(true)
                 }
             }
+        } else if (hudOverlay.alpha < 1f) {
+            hudOverlay.animate().alpha(1f).setDuration(150).start()
         }
         scheduleHudHide()
     }
 
     private fun scheduleHudHide() {
         handler.removeCallbacks(hideHudRunnable)
-        if (player?.isPlaying == true && modalOverlay.visibility != View.VISIBLE && !isScrubbing) {
+        lastHudInteractionElapsedMs = android.os.SystemClock.elapsedRealtime()
+        if (player?.isPlaying == true &&
+            modalOverlay.visibility != View.VISIBLE &&
+            !modalController.isModalOpen &&
+            !isScrubbing
+        ) {
             handler.postDelayed(hideHudRunnable, AppSettings.getHudAutoHideMs(this))
         }
     }
@@ -2407,13 +2470,7 @@ class PlaybackActivity : Activity() {
                 }
             }
             KeyEvent.KEYCODE_BACK -> {
-                if (hudOverlay.visibility == View.VISIBLE && hudOverlay.alpha > 0.5f) {
-                    hudOverlay.animate().alpha(0f).setDuration(200).withEndAction {
-                        hudOverlay.visibility = View.GONE
-                    }.start()
-                } else {
-                    finish()
-                }
+                exitPlayback()
                 true
             }
             else -> super.onKeyDown(keyCode, event)
@@ -2448,8 +2505,13 @@ class PlaybackActivity : Activity() {
                     }
                 } finally {
                     client.close()
+                    android.os.Process.killProcess(android.os.Process.myPid())
                 }
             }
+        } else {
+            Handler(Looper.getMainLooper()).postDelayed({
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }, 150L)
         }
         ioScope.cancel()
         handler.removeCallbacksAndMessages(null)
@@ -2458,6 +2520,9 @@ class PlaybackActivity : Activity() {
             if (::binding.isInitialized) playerView.videoSurfaceView as? android.view.SurfaceView else null
         )
         ClientSideFrameExtractor.release()
+        JellyfinTrickplayManager.clearCache()
+        chapterThumbnailMap.clear()
+        logoImageCache.clearAll()
         player?.release()
         player = null
     }

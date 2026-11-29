@@ -65,54 +65,17 @@ class PlaybackModalController(
         currentAnchorButton = anchorButton
         currentAnchorButton?.isActivated = true
 
-        val screenW = context.resources.displayMetrics.widthPixels
-        val screenH = context.resources.displayMetrics.heightPixels
-
-        val loc = IntArray(2)
-        anchorButton.getLocationOnScreen(loc)
-        val btnTop = loc[1]
-        val isLeftAnchored = (anchorButton.id == R.id.btnChapters || anchorButton.id == R.id.btnDvMode)
-        val defaultBottom = if (isLeftAnchored) (82 * density).toInt() else (142 * density).toInt()
-        val calculatedBottom = if (btnTop > 0) {
-            screenH - btnTop + (10 * density).toInt()
-        } else {
-            defaultBottom
-        }
-        val targetBottomMargin = calculatedBottom.coerceIn((68 * density).toInt(), (240 * density).toInt())
-
         val lp = modalCard.layoutParams as FrameLayout.LayoutParams
-        lp.width = (targetWidthDp * density).toInt()
+        val centeredWidthDp = targetWidthDp.coerceAtLeast(320)
+        lp.width = (centeredWidthDp * density).toInt()
+        lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+        lp.marginStart = 0
+        lp.marginEnd = 0
+        lp.bottomMargin = (126 * density).toInt()
+        modalCard.animate().cancel()
+        modalCard.translationX = 0f
+        modalCard.layoutParams = lp
 
-        if (isLeftAnchored) {
-            lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.START
-            val btnLeft = loc[0]
-            val targetMarginStart = (btnLeft - (8 * density).toInt()).coerceAtLeast((32 * density).toInt())
-
-            modalCard.animate().cancel()
-            lp.marginStart = targetMarginStart
-            lp.marginEnd = 0
-            lp.bottomMargin = targetBottomMargin
-            modalCard.translationX = 0f
-            modalCard.layoutParams = lp
-        } else {
-            lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.END
-            val fallbackMarginEnd = if (anchorButton.id == R.id.btnSubtitles) (100 * density).toInt() else (48 * density).toInt()
-            val btnRight = loc[0] + anchorButton.width
-            val calculatedEnd = screenW - btnRight
-            val minEnd = (16 * density).toInt()
-            val maxEnd = (260 * density).toInt()
-            val targetMarginEnd = if (calculatedEnd in minEnd..maxEnd) calculatedEnd else fallbackMarginEnd
-
-            modalCard.animate().cancel()
-            lp.marginStart = 0
-            lp.marginEnd = targetMarginEnd
-            lp.bottomMargin = targetBottomMargin
-            modalCard.translationX = 0f
-            modalCard.layoutParams = lp
-        }
-
-        topBar?.animate()?.cancel()
-        topBar?.alpha = 0f
         modalOverlay.bringToFront()
 
         if (modalOverlay.visibility != View.VISIBLE) {
@@ -120,6 +83,41 @@ class PlaybackModalController(
                 onModalStateChanged?.invoke(true)
             }
         }
+
+        // Player P3: Position full-size ClearLogo + badges right above whichever modal card is open
+        modalCard.requestLayout()
+        modalCard.post { positionHeaderAboveModal() }
+    }
+
+    private fun positionHeaderAboveModal() {
+        if (!isModalOpen) return
+        val hdr = headerRow ?: return
+        if (modalCard.height == 0 || hdr.height == 0) {
+            modalCard.post { positionHeaderAboveModal() }
+            return
+        }
+
+        val overlayLoc = IntArray(2)
+        modalOverlay.getLocationOnScreen(overlayLoc)
+        val cardRestingTopY = (overlayLoc[1] + modalCard.top).toFloat()
+
+        val hdrLoc = IntArray(2)
+        hdr.getLocationOnScreen(hdrLoc)
+        val untranslatedTopY = hdrLoc[1] - hdr.translationY
+
+        val gapPx = 14f * density
+        val minTopPx = 12f * density
+        val desiredTopY = (cardRestingTopY - gapPx - hdr.height).coerceAtLeast(minTopPx)
+        val deltaY = (desiredTopY - untranslatedTopY).coerceAtMost(0f)
+
+        hdr.animate().cancel()
+        hdr.animate()
+            .translationY(deltaY)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(220L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
     }
 
     fun closeModal(onClosed: (() -> Unit)? = null) {
@@ -130,8 +128,16 @@ class PlaybackModalController(
         currentAnchorButton?.isActivated = false
         currentAnchorButton = null
 
-        topBar?.animate()?.cancel()
-        topBar?.alpha = 1f
+        headerRow?.let { hdr ->
+            hdr.animate().cancel()
+            hdr.animate()
+                .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(200L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .start()
+        }
 
         LiquidGlassHelper.hideModalOverlay(modalOverlay, modalCard) {
             llModalListContainer.removeAllViews()

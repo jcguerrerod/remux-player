@@ -25,15 +25,21 @@ object JellyfinTrickplayManager {
     private const val TAG = "JellyfinTrickplay"
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    // 16 tile sheets in memory (RGB_565 configuration keeps each ~11MB in RAM)
-    // 16 sheets = 16,000 seconds = 4.4 hours of full movie timeline coverage!
-    private val sheetCache = object : LruCache<String, Bitmap>(16) {
+    // Keep at most 3 tile sheets in memory (~33 MB max) so 2 GB Android TVs never exhaust mali_gop/ION memory
+    private val sheetCache = object : LruCache<String, Bitmap>(3) {
         override fun sizeOf(key: String, value: Bitmap): Int = 1
     }
 
-    // Cache of individual cropped tile bitmaps (150 tiles)
-    private val tileCache = object : LruCache<String, Bitmap>(150) {
+    // Cache of individual cropped tile bitmaps (40 tiles)
+    private val tileCache = object : LruCache<String, Bitmap>(40) {
         override fun sizeOf(key: String, value: Bitmap): Int = 1
+    }
+
+    fun clearCache() {
+        tileCache.evictAll()
+        sheetCache.evictAll()
+        inFlightRequests.clear()
+        activeItemId = null
     }
 
     private val inFlightRequests = ConcurrentHashMap<String, Boolean>()
